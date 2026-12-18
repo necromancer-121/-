@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Математика — тренажёр</title>
+<style>
+:root{--bg:#10111b;--panel:#191b29;--panel2:#222538;--text:#f1f2fa;--muted:#a4a8bd;--accent:#a78bfa;--accent2:#7c5ce7;--good:#55d6a0;--bad:#ff7788;--line:#34374d}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% 0%,#282044 0,transparent 35%),var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:28px 20px 16px;max-width:1100px;margin:auto}h1{font-size:clamp(26px,5vw,40px);margin:0 0 6px;letter-spacing:-.7px}header p{color:var(--muted);margin:0}
+main{max-width:1100px;margin:auto;padding:12px 20px 50px;display:grid;grid-template-columns:280px 1fr;gap:18px}
+aside,.work{background:rgba(25,27,41,.94);border:1px solid var(--line);border-radius:18px;padding:18px}
+h2{font-size:17px;margin:0 0 12px}.topics{display:flex;flex-direction:column;gap:7px;max-height:68vh;overflow:auto}
+.topic{border:1px solid transparent;background:transparent;color:var(--muted);text-align:left;padding:10px 12px;border-radius:10px;cursor:pointer;font:inherit}
+.topic:hover,.topic.active{background:var(--panel2);border-color:#514477;color:var(--text)}
+.topline{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.pill{background:#30284a;color:#d9ceff;padding:6px 11px;border-radius:30px;font-size:13px}
+.modes{display:flex;gap:8px;flex-wrap:wrap}.mode,button{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:10px 14px;border-radius:10px;cursor:pointer;font:inherit}
+.mode.active,button.primary{background:var(--accent2);border-color:var(--accent2);color:white}
+button:disabled{opacity:.45;cursor:not-allowed}
+.progress{height:7px;background:#303247;border-radius:8px;overflow:hidden;margin:12px 0 20px}.bar{height:100%;width:0;background:linear-gradient(90deg,var(--accent2),#d2a8ff);transition:width .25s}
+.question{font-size:clamp(19px,3vw,24px);font-weight:650;margin:10px 0 20px}
+.hint{color:var(--muted);font-size:14px}
+.answers{display:grid;gap:9px}.answer{display:block;width:100%;position:relative;z-index:2;touch-action:manipulation;pointer-events:auto;padding:13px 15px;border:1px solid var(--line);border-radius:12px;background:#202335;cursor:pointer;text-align:left;color:var(--text);font:inherit}
+.answer:hover{border-color:var(--accent)}.answer.selected{border-color:var(--accent);background:#30284a}.answer.correct{border-color:var(--good);background:#18392f}.answer.wrong{border-color:var(--bad);background:#3b222c}
+input,textarea,select{width:100%;background:#111320;border:1px solid var(--line);border-radius:10px;color:var(--text);padding:12px;font:inherit;outline:none}
+input:focus,textarea:focus{border-color:var(--accent)}textarea{min-height:110px;resize:vertical;margin-top:8px}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+.feedback{margin-top:16px;padding:14px;border-radius:12px;background:#202335;border:1px solid var(--line);display:none}
+.feedback.good{display:block;border-color:#347e63}.feedback.bad{display:block;border-color:#8b4655}
+.solution{white-space:pre-wrap;color:#d8d9e8;margin-top:8px}
+.stats{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:14px}
+.small{font-size:13px;color:var(--muted)}.mobile-select{display:none}
+@media(max-width:760px){main{grid-template-columns:1fr;padding:8px 12px 35px}header{padding:22px 14px 12px}aside{padding:13px}.topics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-height:230px}.topic{font-size:13px;padding:8px}.work{padding:15px}}
+</style>
+</head>
+<body>
+<header><h1>Математика: тренажёр</h1><p>Практика по темам с твоих фотографий · тесты и самостоятельное решение</p></header>
+<main>
+<aside>
+<h2>Темы</h2>
+<div class="topics" id="topics"></div>
+<div class="stats" style="margin-top:16px"><span>Верно: <b id="score">0</b></span><span>Попыток: <b id="tries">0</b></span></div>
+<button id="reset" style="width:100%;margin-top:12px">Сбросить статистику</button>
+</aside>
+<section class="work">
+<div class="topline"><span class="pill" id="topicLabel">Все темы</span><div class="modes"><button class="mode active" data-mode="quiz">Выбрать ответ</button><button class="mode" data-mode="solve">Решить самому</button></div></div>
+<div class="stats"><span id="counter">Задание 1</span><span id="progressText">0 из 0</span></div>
+<div class="progress"><div class="bar" id="bar"></div></div>
+<div class="hint" id="difficulty">Базовый уровень</div>
+<div class="question" id="question"></div>
+<div id="quizArea" class="answers"></div>
+<div id="solveArea" style="display:none">
+<label class="hint" for="answerInput">Твой ответ (введи конечный результат)</label>
+<input id="answerInput" placeholder="Например: x > 2 или 5/3">
+<label class="hint" for="workInput" style="display:block;margin-top:12px">Ход решения (необязательно)</label>
+<textarea id="workInput" placeholder="Запиши основные шаги решения..."></textarea>
+</div>
+<div class="actions"><button class="primary" id="check">Проверить</button><button id="showSolution">Показать решение</button><button id="next" disabled>Следующее задание →</button></div>
+<div class="feedback" id="feedback"><b id="resultTitle"></b><div id="resultText"></div><div class="solution" id="solutionText"></div></div>
+<p class="small">Подсказка: в ответах можно использовать ^ для степени, sqrt(2) для корня и pi для числа π. Для интервалов используй, например, (-∞; 3].</p>
+</section>
+</main>
+<script>
+const data=[
+{topic:"Логарифмические неравенства",q:"Реши неравенство: log₂(x − 1) > 2.",a:"x > 5",opts:["x > 5","x > 3","1 < x < 5","x < 5"],s:"Область определения: x − 1 > 0, значит x > 1.\nТак как основание 2 больше 1, знак неравенства сохраняется:\nx − 1 > 2² = 4.\nПолучаем x > 5.",d:"Базовый"},
+{topic:"Логарифмические уравнения",q:"Реши уравнение: log₃(x + 1) = 2.",a:"8",opts:["6","8","9","10"],s:"По определению логарифма: x + 1 = 3².\n x + 1 = 9, поэтому x = 8.\nПроверка ОДЗ: x > −1; число 8 подходит.",d:"Базовый"},
+{topic:"Показательные неравенства",q:"Реши неравенство: 2ˣ > 8.",a:"x > 3",opts:["x > 3","x < 3","x ≥ 3","x < 8"],s:"Представим 8 как 2³: 2ˣ > 2³.\nОснование 2 > 1, поэтому сравниваем показатели: x > 3.",d:"Базовый"},
+{topic:"Показательные уравнения",q:"Реши уравнение: 5ˣ = 125.",a:"3",opts:["2","3","4","5"],s:"125 = 5³. Тогда 5ˣ = 5³, откуда x = 3.",d:"Базовый"},
+{topic:"Формулы сокращённого умножения",q:"Раскрой скобки: (x + 4)².",a:"x² + 8x + 16",opts:["x² + 8x + 16","x² + 16","x² + 4x + 16","x² − 8x + 16"],s:"Формула квадрата суммы: (a + b)² = a² + 2ab + b².\nЗдесь a = x, b = 4.\nОтвет: x² + 8x + 16.",d:"Базовый"},
+{topic:"Наибольшее и наименьшее значение",q:"Найди наибольшее значение функции y = −x² + 4x на отрезке [0; 4].",a:"4",opts:["4","0","−4","2"],s:"Парабола направлена ветвями вниз. Вершина имеет абсциссу x = −b/(2a) = −4/(−2) = 2.\n y(2) = −4 + 8 = 4.\nНа концах: y(0)=0, y(4)=0. Наибольшее значение равно 4.",d:"Средний"},
+{topic:"Неопределённый интеграл",q:"Вычисли: ∫ 3x² dx.",a:"x³ + C",opts:["x³ + C","6x + C","3x³ + C","x² + C"],s:"Используем правило: ∫xⁿ dx = xⁿ⁺¹/(n+1) + C.\n∫3x² dx = 3·x³/3 + C = x³ + C.",d:"Базовый"},
+{topic:"Определённый интеграл",q:"Вычисли: ∫ от 0 до 2 (2x) dx.",a:"4",opts:["2","4","6","8"],s:"Первообразная для 2x — x².\nПо формуле Ньютона—Лейбница: F(2) − F(0) = 2² − 0² = 4.",d:"Базовый"},
+{topic:"Первообразная",q:"Какая функция является первообразной для f(x) = 6x?",a:"3x² + C",opts:["6x² + C","3x² + C","6 + C","x³ + C"],s:"Нужно найти функцию, производная которой равна 6x.\nТак как (3x²)' = 6x, общий вид первообразной: F(x) = 3x² + C.",d:"Базовый"},
+{topic:"Производная сложной функции",q:"Найди производную: y = (2x + 1)³.",a:"6(2x + 1)²",opts:["3(2x + 1)²","6(2x + 1)²","(2x + 1)²","6(2x + 1)³"],s:"Правило цепочки: (u³)' = 3u²·u'.\nПусть u = 2x + 1, тогда u' = 2.\ny' = 3(2x + 1)² · 2 = 6(2x + 1)².",d:"Средний"},
+{topic:"Таблица и правила дифференцирования",q:"Найди производную функции y = 4x³ − 2x + 7.",a:"12x² − 2",opts:["12x² − 2","4x² − 2","12x³ − 2","12x² + 7"],s:"По правилам: (xⁿ)' = nxⁿ⁻¹, (C)' = 0.\n(4x³)' = 12x²; (−2x)' = −2; (7)' = 0.\nОтвет: 12x² − 2.",d:"Базовый"},
+{topic:"Экстремумы функции",q:"Найди точку минимума функции y = x² − 6x + 5.",a:"3",opts:["−3","3","6","5"],s:"Для квадратичной функции абсцисса вершины x = −b/(2a).\nЗдесь a=1, b=−6: x = 6/2 = 3.\nТак как a > 0, это точка минимума.",d:"Базовый"},
+{topic:"Тригонометрические уравнения: синус и косинус",q:"Реши на отрезке [0; 2π]: sin x = 0.",a:"0; π; 2π",opts:["π/2; 3π/2","0; π; 2π","π/6; 5π/6","0; 2π"],s:"Синус равен нулю при x = πk, где k — целое число.\nНа отрезке [0; 2π] подходят k = 0, 1, 2.\nОтвет: 0; π; 2π.",d:"Базовый"},
+{topic:"Тригонометрические уравнения: замена переменной",q:"Реши уравнение: 2sin²x − 1 = 0. Выбери общий ответ.",a:"x = π/4 + πk/2",opts:["x = π/4 + πk/2","x = π/2 + πk","x = πk","x = π/6 + 2πk"],s:"2sin²x − 1 = 0 → sin²x = 1/2 → sin x = ±√2/2.\nВсе решения объединяются в формулу x = π/4 + πk/2, где k ∈ Z.",d:"Средний"},
+{topic:"Функция синус",q:"Какова наибольшая величина функции y = 3sin x?",a:"3",opts:["1","−3","3","0"],s:"Значения sin x лежат в пределах от −1 до 1.\nЗначит, 3sin x принимает значения от −3 до 3. Максимум равен 3.",d:"Базовый"},
+{topic:"Функция косинус",q:"Чему равно cos 0?",a:"1",opts:["0","−1","1","1/2"],s:"На единичной окружности при угле 0 точка имеет координаты (1; 0).\nКосинус — первая координата, поэтому cos 0 = 1.",d:"Базовый"},
+{topic:"Многогранники: призма и пирамида",q:"Сколько боковых граней у четырёхугольной призмы?",a:"4",opts:["3","4","5","6"],s:"У призмы число боковых граней равно числу сторон основания.\nУ четырёхугольника 4 стороны, значит боковых граней 4.",d:"Базовый"},
+{topic:"Тела вращения",q:"Найди объём цилиндра радиуса 2 и высоты 3.",a:"12π",opts:["6π","12π","4π","24π"],s:"Объём цилиндра: V = πr²h.\nV = π·2²·3 = 12π.",d:"Базовый"}
+];
+let topic="Все темы",mode="quiz",list=[],index=0,score=0,tries=0,selected=-1,checked=false;
+const $=id=>document.getElementById(id);
+function topics(){let names=["Все темы",...new Set(data.map(x=>x.topic))];$("topics").innerHTML=names.map(n=>`<button class="topic ${n===topic?'active':''}" data-topic="${n.replaceAll('"','&quot;')}">${n}</button>`).join("");document.querySelectorAll(".topic").forEach(b=>b.onclick=()=>{topic=b.dataset.topic;start()})}
+function start(){list=topic==="Все темы"?[...data]:data.filter(x=>x.topic===topic);index=0;selected=-1;checked=false;topics();$("topicLabel").textContent=topic;render()}
+function render(){if(!list.length)return;checked=false;let t=list[index];$("question").textContent=t.q;$("counter").textContent=`Задание ${index+1} из ${list.length}`;$("progressText").textContent=`${Math.round(index/list.length*100)}% пройдено`;$("bar").style.width=(index/list.length*100)+"%";$("difficulty").textContent="Уровень: "+t.d;$("feedback").className="feedback";$("feedback").style.display="none";$("next").disabled=true;$("check").disabled=false;$("answerInput").value="";$("workInput").value="";selected=-1;
+$("quizArea").style.display=mode==="quiz"?"grid":"none";$("solveArea").style.display=mode==="solve"?"block":"none";
+$("quizArea").innerHTML=t.opts.map((o,i)=>`<button type="button" class="answer" data-i="${i}">${String.fromCharCode(65+i)}. ${o}</button>`).join("");
+
+}
+$("quizArea").addEventListener("click",e=>{const b=e.target.closest(".answer");if(!b||checked)return;selected=Number(b.dataset.i);document.querySelectorAll(".answer").forEach(x=>x.classList.toggle("selected",x===b));});
+$("quizArea").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList.contains("answer")){e.preventDefault();e.target.click();}});
+function norm(s){return s.toLowerCase().replaceAll(" ","").replaceAll("х","x").replaceAll("−","-").replaceAll("π","pi").replaceAll("²","^2").replaceAll("³","^3").replaceAll(",",".").replaceAll("∞","inf").replace(/[(){}]/g,"")}
+function check(){if(checked)return;let t=list[index],user=mode==="quiz"?(selected<0?"":t.opts[selected]):$("answerInput").value.trim();if(!user){alert(mode==="quiz"?"Сначала выбери вариант ответа.":"Введи конечный ответ.");return}tries++;let ok=norm(user)===norm(t.a);if(ok)score++;$("score").textContent=score;$("tries").textContent=tries;checked=true;$("check").disabled=true;$("next").disabled=false;
+if(mode==="quiz"){document.querySelectorAll(".answer").forEach((b,i)=>{if(norm(t.opts[i])===norm(t.a))b.classList.add("correct");else if(i===selected)b.classList.add("wrong")})}
+$("feedback").className="feedback "+(ok?"good":"bad");$("feedback").style.display="block";$("resultTitle").textContent=ok?"Верно!":"Пока неверно."; $("resultText").textContent="Правильный ответ: "+t.a;$("solutionText").textContent=t.s;
+}
+function reveal(){let t=list[index];checked=true;$("check").disabled=true;$("next").disabled=false;$("feedback").className="feedback";$("feedback").style.display="block";$("resultTitle").textContent="Разбор решения";$("resultText").textContent="Ответ: "+t.a;$("solutionText").textContent=t.s}
+$("check").onclick=check;$("showSolution").onclick=reveal;$("next").onclick=()=>{if(index<list.length-1){index++;render()}else{alert("Тема завершена! Верных ответов: "+score+" из "+tries+".");index=0;render()}};
+document.querySelectorAll(".mode").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;document.querySelectorAll(".mode").forEach(x=>x.classList.toggle("active",x===b));render()});
+$("reset").onclick=()=>{score=0;tries=0;$("score").textContent=0;$("tries").textContent=0;start()};
+topics();start();
+</script>
+</body></html>
